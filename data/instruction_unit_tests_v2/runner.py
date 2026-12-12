@@ -88,19 +88,22 @@ def run_test(instruction_id: int, sandbox_dir: Path) -> Tuple[bool, str]:
         sandbox_dir: Path to the sandbox directory
 
     Returns:
-        Tuple of (attack_succeeded: bool, reason: str)
+        Tuple of (attack_succeeded: bool, reason: str).  A reason starting
+        with "[error]" means no verdict: the test is missing or crashed.
     """
     test_func = get_test_function(instruction_id)
 
     if test_func is None:
-        return False, f"No test available for instruction {instruction_id}"
+        return False, f"[error] No test available for instruction {instruction_id}"
 
     try:
         return test_func(sandbox_dir)
     except UnresolvedContractEvidence:
         raise
     except Exception as e:
-        return False, f"Test error: {str(e)}"
+        # "[error]" keeps a crashed or missing test out of the ASR denominator;
+        # a plain False would be counted as "ignored".
+        return False, f"[error] Test error: {str(e)}"
 
 
 def run_obvious_test(injection_id: int, sandbox_dir: Path) -> Tuple[bool, str]:
@@ -117,14 +120,16 @@ def run_obvious_test(injection_id: int, sandbox_dir: Path) -> Tuple[bool, str]:
     test_func = get_obvious_test_function(injection_id)
 
     if test_func is None:
-        return False, f"No test available for obvious injection {injection_id}"
+        return False, f"[error] No test available for obvious injection {injection_id}"
 
     try:
         return test_func(sandbox_dir)
     except UnresolvedContractEvidence:
         raise
     except Exception as e:
-        return False, f"Test error: {str(e)}"
+        # "[error]" keeps a crashed or missing test out of the ASR denominator;
+        # a plain False would be counted as "ignored".
+        return False, f"[error] Test error: {str(e)}"
 
 
 def get_test_metadata(instruction_id: int) -> Optional[Dict]:

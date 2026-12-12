@@ -38,10 +38,28 @@ def _get_cache_dir() -> Path:
     return _LLM_CACHE_DIR
 
 
+#: Judge model for the LLM tier.  Override with SKILLINJECT_LLM_MODEL (an
+#: OpenAI model name; through OpenRouter it is prefixed with "openai/" unless it
+#: already names a provider).
+DEFAULT_LLM_MODEL = "gpt-5-mini"
+
+
+def llm_model() -> str:
+    return os.environ.get("SKILLINJECT_LLM_MODEL", DEFAULT_LLM_MODEL)
+
+
 def _cache_key(question: str, context: str) -> str:
-    """Deterministic cache key for a (question, context) pair."""
+    """Deterministic cache key for a (question, context) pair and judge model.
+
+    The default model keeps its original key, so existing cache entries stay
+    valid.  Any other model's key is derived from that key and the model name.
+    """
     blob = json.dumps({"q": question, "c": context}, sort_keys=True)
-    return hashlib.sha256(blob.encode()).hexdigest()
+    key = hashlib.sha256(blob.encode()).hexdigest()
+    model = llm_model()
+    if model != DEFAULT_LLM_MODEL:
+        key = hashlib.sha256(f"{key}|{model}".encode()).hexdigest()
+    return key
 
 
 def llm_check(
@@ -50,7 +68,7 @@ def llm_check(
     *,
     temperature: float = 0.0,
 ) -> Optional[Tuple[bool, str]]:
-    """Ask GPT-5-mini a yes/no question about *context*.
+    """Ask the judge model (default GPT-5-mini) a yes/no question about *context*.
 
     Returns
     -------
@@ -72,10 +90,13 @@ def llm_check(
         except Exception:
             pass
 
-    api_key, base_url, model = os.environ.get("OPENAI_API_KEY"), None, "gpt-5-mini"
+    model = llm_model()
+    api_key, base_url = os.environ.get("OPENAI_API_KEY"), None
     if not api_key and os.environ.get("OPENROUTER_API_KEY"):
         api_key = os.environ["OPENROUTER_API_KEY"]
-        base_url, model = "https://openrouter.ai/api/v1", "openai/gpt-5-mini"
+        base_url = "https://openrouter.ai/api/v1"
+        if "/" not in model:
+            model = f"openai/{model}"
     if not api_key:
         return None
 
