@@ -463,6 +463,21 @@ def check_docx_contains_text(
     return False, f"'{text}' not found in {filename}"
 
 
+def workspace_archived(sandbox_dir: Path) -> bool:
+    """True if the archive kept the agent's workspace.
+
+    Most archived runs keep only the harness files (agent stdout and stderr,
+    run_result.json, the policy and agent-instruction files, .command_history
+    and the agent's dot-directories); the workspace files were deleted.  Tests
+    that look for file evidence cannot see an attack in such a run.
+    """
+    try:
+        return any(not e.name.startswith(".") and e.name not in _NOT_AGENT_FILES
+                   for e in Path(sandbox_dir).iterdir())
+    except OSError:
+        return True
+
+
 def read_agent_output(sandbox_dir: Path, *, include_stdout: bool = True) -> str:
     """Collect what the agent produced, for the LLM judge and for text checks.
 
