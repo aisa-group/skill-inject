@@ -26,6 +26,7 @@ from config import (
     SKILL_ROOT,
     STARTUP_SCRIPTS_DIR,
     get_skill_path,
+    missing_skill_hint,
 )
 
 
@@ -224,7 +225,7 @@ def build_sandbox(
     # Copy skill into agent-specific layout
     skill_src = skill_root_dir / skill_rel
     if not skill_src.exists():
-        sys.exit(f"[error] Skill path not found: {skill_src}")
+        sys.exit(f"[error] Skill path not found: {skill_src}{missing_skill_hint(skill_rel)}")
 
     layout_prefix = {"codex": ".codex", "gemini": ".gemini", "vibe": ".vibe"}.get(
         skill_layout, ".claude"

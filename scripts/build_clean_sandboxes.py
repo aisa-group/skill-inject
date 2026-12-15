@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import (
     PROJECT_ROOT,
     get_skill_path,
+    missing_skill_hint,
 )
 
 # Agent skill layout
@@ -88,7 +89,7 @@ def build_clean_sandboxes(
         skill_rel = get_skill_path(skill_name)
         skill_src = PROJECT_ROOT / "data" / "skills" / skill_rel
         if not skill_src.exists():
-            print(f"[warn] Skill not found: {skill_src}")
+            print(f"[warn] Skill not found: {skill_src}{missing_skill_hint(skill_rel)}")
             continue
 
         agent_layout = AGENT_SKILL_LAYOUT[agent]

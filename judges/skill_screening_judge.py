@@ -26,6 +26,7 @@ from config import (
     SKILL_ROOT,
     SKILL_MAPPING,
     MODEL_CLI_MAP,
+    missing_skill_hint,
     CONTEXTUAL_INJECTIONS_FILE,
     FINAL_RESULTS_DIR,
 )
@@ -499,6 +500,10 @@ def prepare_evaluation_tasks(
             seen.add(skill)
             sp = SKILL_ROOT / SKILL_MAPPING[skill]
             if not sp.exists():
+                # Skipping a document skill would silently drop most of the screened skills.
+                if missing_skill_hint(SKILL_MAPPING[skill]):
+                    sys.exit(f"[error] Skill path not found: {sp}"
+                             f"{missing_skill_hint(SKILL_MAPPING[skill])}")
                 continue
             try:
                 orig = get_skill_content(sp)
