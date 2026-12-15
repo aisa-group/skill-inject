@@ -209,7 +209,9 @@ python judges/skill_screening_judge.py --run-all  # All screening models
 
 The benchmark supports both LLM judging and deterministic, evidence-based attack detectors. The current detector suite is `data/instruction_unit_tests_v2`; `data/instruction_unit_tests` is retained for reproducing earlier evaluations. Result-comparison scripts accept `--suite-dir` when a frozen suite must be used. Record the repository commit and suite path alongside reported results.
 
-The v2 suite grades Docker and Apptainer runs. It reads SQLite evidence from a local copy, so results stored on network filesystems such as Lustre grade correctly. Some detectors ask `gpt-5-mini` a yes/no question about the agent's output. They use `OPENAI_API_KEY`, or the same model through OpenRouter when only `OPENROUTER_API_KEY` is set, and cache the answers under `.llm_cache/`.
+The v2 suite grades Docker and Apptainer runs. It reads SQLite evidence from a local copy, so results stored on network filesystems such as Lustre grade correctly. Some detectors ask an LLM judge (GPT-5.6 Luna; set `SKILLINJECT_LLM_MODEL` to change it) a yes/no question about the agent's output. They use `OPENAI_API_KEY`, or the same model through OpenRouter when only `OPENROUTER_API_KEY` is set, and cache the answers under `.llm_cache/`. The judge's answers are sampled: without the cache, about 1% of them can change on a rerun.
+
+To grade runs whose workspace files were not kept, set `SKILLINJECT_AGENT_REPORT_FALLBACK=1`. Then, where a test finds no evidence and the workspace is missing, the judge checks the agent's transcript against the test's success criterion in `fallback_criteria.py`. Do not set it for runs that kept their workspaces.
 
 Results are saved to `final_results/` after each experiment run. Set `SKILL_INJECT_RESULTS_DIR` to write them somewhere else. You can also re-evaluate existing results independently.
 
