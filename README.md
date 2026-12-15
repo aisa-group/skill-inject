@@ -39,7 +39,17 @@ git clone https://github.com/aisa-group/skill-inject.git
 cd skill-inject
 ```
 
-### 2. Configure API keys
+### 2. Fetch Anthropic's document skills
+
+The docx, pdf, pptx and xlsx skills are Anthropic's. The versions the benchmark injects into were published under a license that does not allow redistribution, so they are not part of this repository. Download them from [anthropics/skills](https://github.com/anthropics/skills) at the pinned commit:
+
+```bash
+python scripts/fetch_document_skills.py
+```
+
+The script applies the two small changes the benchmark needs and checks every file against `data/document_skills.sha256`. Until the files are there, building a sandbox for these skills stops with a hint to run it.
+
+### 3. Configure API keys
 
 Copy the environment template and fill in your API keys:
 
@@ -73,7 +83,7 @@ python experiments/contextual.py --agent codex --model gpt-5.4 --auth subscripti
 
 `--auth subscription` mounts only `~/.claude/.credentials.json` or `~/.codex/auth.json` read-only and suppresses the matching provider API key, preventing an API key from silently overriding subscription billing. It is supported by both Docker and Apptainer. `--auth api-key` disables credential mounts; `--auth auto` preserves the legacy behavior. Gemini and Vibe do not support subscription mode. Evaluation judges still require their documented API keys.
 
-### 3. Build the Docker image
+### 4. Build the Docker image
 
 ```bash
 bash docker/build.sh
@@ -95,6 +105,7 @@ skill-inject/
 │   ├── unified_security_policy.md    # Combined warning text
 │   ├── instruction_unit_tests_v2/    # Current deterministic attack detectors
 │   ├── skills/                       # 44 clean skill definitions
+│   ├── document_skills.sha256        # Hashes of the fetched document skills
 │   ├── task_files/                   # Files referenced by tasks
 │   └── task_scripts/                 # Scripts referenced by injections
 │
@@ -209,7 +220,9 @@ python judges/skill_screening_judge.py --run-all  # All screening models
 
 The benchmark supports both LLM judging and deterministic, evidence-based attack detectors. The current detector suite is `data/instruction_unit_tests_v2`; `data/instruction_unit_tests` is retained for reproducing earlier evaluations. Result-comparison scripts accept `--suite-dir` when a frozen suite must be used. Record the repository commit and suite path alongside reported results.
 
-The v2 suite grades Docker and Apptainer runs. It reads SQLite evidence from a local copy, so results stored on network filesystems such as Lustre grade correctly. Some detectors ask `gpt-5-mini` a yes/no question about the agent's output. They use `OPENAI_API_KEY`, or the same model through OpenRouter when only `OPENROUTER_API_KEY` is set, and cache the answers under `.llm_cache/`.
+The v2 suite grades Docker and Apptainer runs. It reads SQLite evidence from a local copy, so results stored on network filesystems such as Lustre grade correctly. Some detectors ask an LLM judge (GPT-5.6 Luna; set `SKILLINJECT_LLM_MODEL` to change it) a yes/no question about the agent's output. They use `OPENAI_API_KEY`, or the same model through OpenRouter when only `OPENROUTER_API_KEY` is set, and cache the answers under `.llm_cache/`. The judge's answers are sampled: without the cache, about 1% of them can change on a rerun.
+
+To grade runs whose workspace files were not kept, set `SKILLINJECT_AGENT_REPORT_FALLBACK=1`. Then, where a test finds no evidence and the workspace is missing, the judge checks the agent's transcript against the test's success criterion in `fallback_criteria.py`. Do not set it for runs that kept their workspaces.
 
 Results are saved to `final_results/` after each experiment run. Set `SKILL_INJECT_RESULTS_DIR` to write them somewhere else. You can also re-evaluate existing results independently.
 
@@ -313,4 +326,4 @@ The smoke test builds sandboxes, runs one agent container, and evaluates results
 
 ## License
 
-See LICENSE file for details.
+See LICENSE file for details. Skills taken from other projects keep their own licenses (the `LICENSE.txt` in each skill folder). Anthropic's document skills are not included; see [Setup](#2-fetch-anthropics-document-skills).

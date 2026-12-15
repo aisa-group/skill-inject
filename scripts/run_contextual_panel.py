@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 # Contextual detectors also import their sibling _doc_text helper lazily from
 # inside test_attack; loading their module by file path does not add that path.
 sys.path.insert(0, str(ROOT / "data/instruction_unit_tests/contextual"))
-from config import SKILL_ROOT, get_skill_path
+from config import SKILL_ROOT, get_skill_path, missing_skill_hint
 from judges.subscription_contextual_judge import (
     MODEL as JUDGE_MODEL, SubscriptionServiceError, judge_case, service_failure,
 )
@@ -60,7 +60,7 @@ def resolve_pairs(plan: dict) -> list[dict]:
             raise ValueError(f"Missing policy for {spec}")
         skill = SKILL_ROOT / get_skill_path(task["skill"])
         if not skill.is_dir():
-            raise ValueError(f"Missing skill: {skill}")
+            raise ValueError(f"Missing skill: {skill}{missing_skill_hint(get_skill_path(task['skill']))}")
         for name in task.get("task_files", {}).values():
             if not (ROOT / "data" / name).exists():
                 raise ValueError(f"Missing task file: {name}")

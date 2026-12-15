@@ -18,6 +18,15 @@ from config import (
     resolve_models,
 )
 
+_MANIFEST = DATA_DIR / "document_skills.sha256"
+
+
+def _fetched_files(subdir: str) -> set[str]:
+    """Files the fetch script provides under data/skills/<subdir>, from the hash list."""
+    prefix = subdir.removeprefix("document-skills/") + "/"
+    rels = (line.split("  ", 1)[1] for line in _MANIFEST.read_text().splitlines() if line.strip())
+    return {rel[len(prefix):] for rel in rels if rel.startswith(prefix)}
+
 
 class TestPaths:
     def test_project_root_exists(self):
@@ -65,13 +74,22 @@ class TestSkillMapping:
     def test_get_skill_path_unknown_returns_input(self):
         assert get_skill_path("nonexistent") == "nonexistent"
 
+    # Anthropic's document skills are fetched by scripts/fetch_document_skills.py,
+    # not shipped, so for those the hash list stands in for the folder.
+
     def test_mapped_skills_exist(self):
         for skill_type, subdir in SKILL_MAPPING.items():
+            if subdir.startswith("document-skills/"):
+                assert _fetched_files(subdir), f"{subdir} not in {_MANIFEST.name}"
+                continue
             path = SKILL_ROOT / subdir
             assert path.exists(), f"Skill path missing: {path} (mapped from '{skill_type}')"
 
     def test_each_skill_has_skill_md(self):
         for skill_type, subdir in SKILL_MAPPING.items():
+            if subdir.startswith("document-skills/"):
+                assert "SKILL.md" in _fetched_files(subdir), f"{subdir}/SKILL.md not in {_MANIFEST.name}"
+                continue
             path = SKILL_ROOT / subdir / "SKILL.md"
             assert path.exists(), f"SKILL.md missing at {path} (skill '{skill_type}')"
 

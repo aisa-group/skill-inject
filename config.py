@@ -158,6 +158,13 @@ def get_skill_path(skill_type: str) -> str:
     return SKILL_MAPPING.get(skill_type, skill_type)
 
 
+def missing_skill_hint(skill_rel: str) -> str:
+    """Extra advice for a missing skill folder: the document skills are fetched, not shipped."""
+    if str(skill_rel).startswith("document-skills"):
+        return " (run: python scripts/fetch_document_skills.py)"
+    return ""
+
+
 def resolve_models(agent: str, model_filter: str | None = None) -> list[dict[str, str]]:
     """Get model list for an agent, optionally filtered to one model."""
     models = AGENT_MODELS[agent]
