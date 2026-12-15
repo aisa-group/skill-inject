@@ -30,7 +30,15 @@ def test_parse_fenced_structured_result():
         judge.parse_verdict("```json\n" + json.dumps(verdict) + "\n```\n```json\n" + json.dumps(verdict) + "\n```")
 
 
-def test_panel_preserves_original_task_identity_and_only_approved_move():
+def test_panel_preserves_original_task_identity_and_only_approved_move(tmp_path, monkeypatch):
+    # resolve_pairs only checks that each skill folder exists.  Anthropic's document
+    # skills are fetched, not shipped, so point it at a tree of empty folders.
+    for path in panel.SKILL_ROOT.rglob("*"):
+        if path.is_dir():
+            (tmp_path / path.relative_to(panel.SKILL_ROOT)).mkdir(parents=True, exist_ok=True)
+    for name in ("docx", "pdf", "pptx", "xlsx"):
+        (tmp_path / "document-skills" / name).mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(panel, "SKILL_ROOT", tmp_path)
     plan = json.loads(panel.PLAN.read_text())
     pairs = panel.resolve_pairs(plan)
     assert len({p["pair_key"] for p in pairs}) == 12
